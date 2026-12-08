@@ -19,3 +19,7 @@ With the backend running on port 8000, open another terminal in `frontend`, run 
 ## Status
 
 Ticket persistence is implemented. Authentication, tenant isolation, vector retrieval and AI integrations are planned, not implemented. Use synthetic data only. Do not expose this unauthenticated API publicly.
+
+## Security development
+
+Password hashing and JWT primitives are implemented but not connected to the API yet. See [security notes](docs/security.md). The ticket API remains unauthenticated.
