@@ -1,0 +1,36 @@
+import React, {useEffect,useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import {filterTickets,request,type Ticket,type Priority,type Status} from './tickets'
+import './style.css'
+
+function App(){
+ const [tickets,setTickets]=useState<Ticket[]>([])
+ const [title,setTitle]=useState('')
+ const [description,setDescription]=useState('')
+ const [priority,setPriority]=useState<Priority>('medium')
+ const [statusFilter,setStatusFilter]=useState('')
+ const [priorityFilter,setPriorityFilter]=useState('')
+ const [query,setQuery]=useState('')
+ const [error,setError]=useState('')
+ const [busy,setBusy]=useState(true)
+ useEffect(()=>{request<Ticket[]>('/tickets').then(setTickets).catch(e=>setError(String(e))).finally(()=>setBusy(false))},[])
+ async function create(e:React.FormEvent){
+  e.preventDefault();setBusy(true);setError('')
+  try{const t=await request<Ticket>('/tickets',{method:'POST',body:JSON.stringify({title,description,priority})});setTickets(old=>[...old,t]);setTitle('');setDescription('')}
+  catch(e){setError(String(e))}finally{setBusy(false)}
+ }
+ async function change(id:string,status:Status){
+  setBusy(true);setError('')
+  try{const t=await request<Ticket>('/tickets/'+id,{method:'PATCH',body:JSON.stringify({status})});setTickets(old=>old.map(x=>x.id===id?t:x))}
+  catch(e){setError(String(e))}finally{setBusy(false)}
+ }
+ return <main className="mx-auto max-w-6xl space-y-6 p-6">
+ <header><p className="text-sm text-slate-500">Support workspace · Local demo</p><h1 className="text-3xl font-bold">AI Support Hub</h1></header>
+ <section className="grid grid-cols-3 gap-3">{(['open','in_progress','resolved'] as Status[]).map(s=><div key={s} className="rounded-xl bg-white p-4"><p>{s.replace('_',' ')}</p><strong className="text-2xl">{tickets.filter(t=>t.status===s).length}</strong></div>)}</section>
+ {error&&<p role="alert" className="text-red-700">{error}</p>}
+ {busy&&<p role="status">Working…</p>}
+ <form onSubmit={create} className="grid gap-3 rounded-xl bg-white p-5"><h2 className="font-bold">Create ticket</h2><label>Title<input className="block w-full" required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Description<textarea className="block w-full" required maxLength={5000} value={description} onChange={e=>setDescription(e.target.value)}/></label><label>Priority <select value={priority} onChange={e=>setPriority(e.target.value as Priority)}>{['low','medium','high'].map(p=><option key={p}>{p}</option>)}</select></label><button disabled={busy}>Create ticket</button></form>
+ <section className="space-y-3 rounded-xl bg-white p-5"><h2 className="font-bold">Tickets</h2><div className="flex flex-wrap gap-2"><input aria-label="Search tickets" placeholder="Search tickets" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Filter status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">All statuses</option>{['open','in_progress','resolved'].map(s=><option key={s}>{s}</option>)}</select><select aria-label="Filter priority" value={priorityFilter} onChange={e=>setPriorityFilter(e.target.value)}><option value="">All priorities</option>{['low','medium','high'].map(p=><option key={p}>{p}</option>)}</select></div>
+ <div className="overflow-x-auto"><table className="w-full text-left"><thead><tr><th>Ticket</th><th>Priority</th><th>Status</th></tr></thead><tbody>{filterTickets(tickets,statusFilter,priorityFilter,query).map(t=><tr key={t.id} className="border-t"><td className="p-3"><strong>{t.title}</strong><p className="whitespace-pre-wrap break-words text-sm">{t.description}</p></td><td>{t.priority}</td><td><select aria-label={'Status for '+t.title} disabled={busy} value={t.status} onChange={e=>change(t.id,e.target.value as Status)}>{['open','in_progress','resolved'].map(s=><option key={s}>{s}</option>)}</select></td></tr>)}</tbody></table></div>{!filterTickets(tickets,statusFilter,priorityFilter,query).length&&!busy&&<p>No matching tickets.</p>}</section></main>
+}
+createRoot(document.getElementById('root')!).render(<App/>)
