@@ -12,6 +12,10 @@ SQLite is the default local database. Tests use isolated temporary SQLite files.
 
 Copy .env.example to .env and choose a local alphanumeric password. Run `docker compose up --build` from the repository root. The API applies migrations at startup. PostgreSQL data is stored in a named volume. The API binds to localhost only.
 
+## Local dashboard
+
+With the backend running on port 8000, open another terminal in `frontend`, run `npm install` and `npm run dev`, then visit http://127.0.0.1:5173. The Vite proxy forwards API requests to FastAPI. The dashboard supports ticket creation, status changes, search and priority/status filters. Run `npm test` and `npm run build` to validate the frontend. This is a local development interface, not a production deployment.
+
 ## Status
 
 Ticket persistence is implemented. Authentication, tenant isolation, vector retrieval and AI integrations are planned, not implemented. Use synthetic data only. Do not expose this unauthenticated API publicly.
