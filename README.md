@@ -23,3 +23,5 @@ Ticket persistence is implemented. Authentication, tenant isolation, vector retr
 ## Security development
 
 Password hashing and JWT primitives are implemented but not connected to the API yet. See [security notes](docs/security.md). The ticket API remains unauthenticated.
+
+Tenant and user persistence is now implemented in migration 0002. For local administrator provisioning, run `python provision.py` after migrations. See the security notes for limitations; ticket routes are not protected yet.
