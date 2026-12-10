@@ -10,7 +10,7 @@ SQLite is the default local database. Tests use isolated temporary SQLite files.
 
 ## PostgreSQL with Docker
 
-Copy .env.example to .env and choose a local alphanumeric password. Run `docker compose up --build` from the repository root. The API applies migrations at startup. PostgreSQL data is stored in a named volume. The API binds to localhost only.
+Copy .env.example to .env and choose a local alphanumeric password and a random JWT_SECRET of at least 32 bytes. Run `docker compose up --build` from the repository root. The API applies migrations at startup. PostgreSQL data is stored in a named volume. The API binds to localhost only.
 
 ## Local dashboard
 
@@ -18,14 +18,18 @@ With the backend running on port 8000, open another terminal in `frontend`, run 
 
 ## Status
 
-Ticket persistence is implemented. Authentication, tenant isolation, vector retrieval and AI integrations are planned, not implemented. Use synthetic data only. Do not expose this unauthenticated API publicly.
+Ticket persistence is implemented. Backend authentication and tenant-scoped ticket access are implemented. Vector retrieval and AI integrations are pending. Use synthetic data only. Do not expose this development API publicly.
 
 ## Security development
 
-Password hashing and JWT primitives are implemented but not connected to the API yet. See [security notes](docs/security.md). The ticket API remains unauthenticated.
+Password hashing and JWT primitives are connected to the login API. See [security notes](docs/security.md).
 
-Tenant and user persistence is now implemented in migration 0002. For local administrator provisioning, run `python provision.py` after migrations. See the security notes for limitations; ticket routes are not protected yet.
+Tenant and user persistence is now implemented in migration 0002. For local administrator provisioning, run `python provision.py` after migrations. See the security notes for limitations; ticket routes require authentication.
 
 ## Login API
 
-Set JWT_SECRET to a randomly generated secret of at least 32 bytes in the API process environment. After provisioning a user, POST /auth/login with email and password as JSON. Use the returned access_token in the Authorization: Bearer header for GET /auth/me. Disabled users and changed roles or tenant memberships invalidate existing tokens. The administrator dependency is available but ticket routes remain unprotected pending tenant migration. Do not expose this development API publicly. Login rate limiting and frontend authentication are pending.
+Set JWT_SECRET to a randomly generated secret of at least 32 bytes in the API process environment. After provisioning a user, POST /auth/login with email and password as JSON. Use the returned access_token in the Authorization: Bearer header for GET /auth/me. Disabled users and changed roles or tenant memberships invalidate existing tokens. The administrator dependency is available and ticket routes enforce tenant ownership. Do not expose this development API publicly. Login rate limiting and frontend authentication are pending.
+
+## Tenant-scoped tickets
+
+Run `alembic upgrade head` before starting the API. All ticket requests now require the Bearer token from login. Existing unassigned tickets are hidden, not deleted. The dashboard still needs authentication integration and cannot yet manage protected tickets. See [security notes](docs/security.md).
