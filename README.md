@@ -25,3 +25,7 @@ Ticket persistence is implemented. Authentication, tenant isolation, vector retr
 Password hashing and JWT primitives are implemented but not connected to the API yet. See [security notes](docs/security.md). The ticket API remains unauthenticated.
 
 Tenant and user persistence is now implemented in migration 0002. For local administrator provisioning, run `python provision.py` after migrations. See the security notes for limitations; ticket routes are not protected yet.
+
+## Login API
+
+Set JWT_SECRET to a randomly generated secret of at least 32 bytes in the API process environment. After provisioning a user, POST /auth/login with email and password as JSON. Use the returned access_token in the Authorization: Bearer header for GET /auth/me. Disabled users and changed roles or tenant memberships invalidate existing tokens. The administrator dependency is available but ticket routes remain unprotected pending tenant migration. Do not expose this development API publicly. Login rate limiting and frontend authentication are pending.
