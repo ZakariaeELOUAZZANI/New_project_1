@@ -8,6 +8,7 @@ class Base(DeclarativeBase):
 class TicketRow(Base):
     __tablename__ = "tickets"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str | None] = mapped_column(ForeignKey("tenants.id", name="fk_tickets_tenant"), index=True)
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str] = mapped_column(Text)
     priority: Mapped[str] = mapped_column(String(10))
