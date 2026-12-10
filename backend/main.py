@@ -6,7 +6,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from database import TicketRow, get_db
 
+from auth_routes import router as auth_router
+
 app = FastAPI(title="AI Support Hub")
+app.include_router(auth_router)
 Status = Literal["open", "in_progress", "resolved"]
 
 class TicketInput(BaseModel):
