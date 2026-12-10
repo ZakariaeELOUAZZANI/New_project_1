@@ -6,7 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from database import TicketRow, get_db
 
-from auth_routes import router as auth_router
+from auth import Identity
+from auth_routes import router as auth_router, current_user
 
 app = FastAPI(title="AI Support Hub")
 app.include_router(auth_router)
@@ -30,26 +31,26 @@ def health():
     return {"status": "ok"}
 
 @app.post("/tickets", response_model=Ticket, status_code=201)
-def create_ticket(data: TicketInput, db: Session = Depends(get_db)):
-    ticket = TicketRow(id=str(uuid4()), status="open", **data.model_dump())
+def create_ticket(data: TicketInput, db: Session = Depends(get_db), identity: Identity = Depends(current_user)):
+    ticket = TicketRow(id=str(uuid4()), tenant_id=identity.tenant_id, status="open", **data.model_dump())
     db.add(ticket)
     db.commit()
     return ticket
 
 @app.get("/tickets", response_model=list[Ticket])
-def list_tickets(db: Session = Depends(get_db)):
-    return list(db.scalars(select(TicketRow).order_by(TicketRow.id)))
+def list_tickets(db: Session = Depends(get_db), identity: Identity = Depends(current_user)):
+    return list(db.scalars(select(TicketRow).where(TicketRow.tenant_id == identity.tenant_id).order_by(TicketRow.id)))
 
 @app.get("/tickets/{ticket_id}", response_model=Ticket)
-def get_ticket(ticket_id: UUID, db: Session = Depends(get_db)):
-    ticket = db.get(TicketRow, str(ticket_id))
+def get_ticket(ticket_id: UUID, db: Session = Depends(get_db), identity: Identity = Depends(current_user)):
+    ticket = db.scalar(select(TicketRow).where(TicketRow.id == str(ticket_id), TicketRow.tenant_id == identity.tenant_id))
     if ticket is None:
         raise HTTPException(404, "Ticket not found")
     return ticket
 
 @app.patch("/tickets/{ticket_id}", response_model=Ticket)
-def update_ticket(ticket_id: UUID, data: StatusUpdate, db: Session = Depends(get_db)):
-    ticket = get_ticket(ticket_id, db)
+def update_ticket(ticket_id: UUID, data: StatusUpdate, db: Session = Depends(get_db), identity: Identity = Depends(current_user)):
+    ticket = get_ticket(ticket_id, db, identity)
     ticket.status = data.status
     db.commit()
     return ticket
