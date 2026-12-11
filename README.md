@@ -37,3 +37,7 @@ Run `alembic upgrade head` before starting the API. All ticket requests now requ
 ## Browser session
 
 Sign in using a locally provisioned account. The React dashboard keeps the access token in memory only, attaches it to ticket requests and clears the session on sign-out or an HTTP 401 response. Reloading the page requires signing in again. Expiration is detected on the next API request; logout does not revoke a previously issued token on the server. No refresh token is implemented. Use HTTPS for any future deployment. Run `npm test` and `npm run build` in frontend to validate the client.
+
+## Knowledge base
+
+Migration 0004 enables the vector extension on PostgreSQL and creates tenant-owned documents and ordered chunks. SQLite supports document ingestion without vector search. Administrators can POST /knowledge/documents with title and content (plain text, up to 100000 characters). Authenticated users can GET /knowledge/documents to list their own tenant's document metadata. Documents are split into 1000-character chunks with 150-character overlap. Embeddings, similarity search and AI generation are not implemented yet. PostgreSQL must have pgvector installed and the migration user must be allowed to enable the extension. Use synthetic documents only.
