@@ -1,9 +1,30 @@
 import React, {useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {filterTickets,request,type Ticket,type Priority,type Status} from './tickets'
+import {filterTickets,request,ApiError,type Ticket,type Priority,type Status} from './tickets'
 import './style.css'
 
 function App(){
+ const [token,setToken]=useState<string|null>(null)
+ const [email,setEmail]=useState('')
+ const [password,setPassword]=useState('')
+ const [error,setError]=useState('')
+ const [busy,setBusy]=useState(false)
+ const logout=()=>{setToken(null);setPassword('');setError('')}
+ async function login(e:React.FormEvent){
+  e.preventDefault();setBusy(true);setError('')
+  try{
+   const result=await request<{access_token:string}>('/auth/login',{method:'POST',body:JSON.stringify({email,password})})
+   setToken(result.access_token)
+  }catch(e){setError(e instanceof ApiError&&e.status===401?'Invalid credentials':'Unable to sign in')}
+  finally{setPassword('');setBusy(false)}
+ }
+ if(token)return <Dashboard token={token} logout={logout}/>
+ return <main className="mx-auto max-w-md space-y-4 p-6"><h1 className="text-3xl font-bold">AI Support Hub</h1><form onSubmit={login} className="grid gap-4 rounded-xl bg-white p-5"><h2 className="font-bold">Sign in</h2>{error&&<p role="alert">{error}</p>}<label>Email<input className="block w-full" type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input className="block w-full" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button disabled={busy}>{busy?'Signing in…':'Sign in'}</button></form></main>
+}
+
+function Dashboard({token,logout}:{token:string;logout:()=>void}){
+ function handleError(e:unknown){if(e instanceof ApiError&&e.status===401)logout();else setError(String(e))}
+
  const [tickets,setTickets]=useState<Ticket[]>([])
  const [title,setTitle]=useState('')
  const [description,setDescription]=useState('')
@@ -13,19 +34,19 @@ function App(){
  const [query,setQuery]=useState('')
  const [error,setError]=useState('')
  const [busy,setBusy]=useState(true)
- useEffect(()=>{request<Ticket[]>('/tickets').then(setTickets).catch(e=>setError(String(e))).finally(()=>setBusy(false))},[])
+ useEffect(()=>{request<Ticket[]>('/tickets',undefined,token).then(setTickets).catch(handleError).finally(()=>setBusy(false))},[token])
  async function create(e:React.FormEvent){
   e.preventDefault();setBusy(true);setError('')
-  try{const t=await request<Ticket>('/tickets',{method:'POST',body:JSON.stringify({title,description,priority})});setTickets(old=>[...old,t]);setTitle('');setDescription('')}
-  catch(e){setError(String(e))}finally{setBusy(false)}
+  try{const t=await request<Ticket>('/tickets',{method:'POST',body:JSON.stringify({title,description,priority})},token);setTickets(old=>[...old,t]);setTitle('');setDescription('')}
+  catch(e){handleError(e)}finally{setBusy(false)}
  }
  async function change(id:string,status:Status){
   setBusy(true);setError('')
-  try{const t=await request<Ticket>('/tickets/'+id,{method:'PATCH',body:JSON.stringify({status})});setTickets(old=>old.map(x=>x.id===id?t:x))}
-  catch(e){setError(String(e))}finally{setBusy(false)}
+  try{const t=await request<Ticket>('/tickets/'+id,{method:'PATCH',body:JSON.stringify({status})},token);setTickets(old=>old.map(x=>x.id===id?t:x))}
+  catch(e){handleError(e)}finally{setBusy(false)}
  }
  return <main className="mx-auto max-w-6xl space-y-6 p-6">
- <header><p className="text-sm text-slate-500">Support workspace · Local demo</p><h1 className="text-3xl font-bold">AI Support Hub</h1></header>
+ <header><p className="text-sm text-slate-500">Support workspace · Local demo</p><h1 className="text-3xl font-bold">AI Support Hub</h1><button onClick={logout}>Sign out</button></header>
  <section className="grid grid-cols-3 gap-3">{(['open','in_progress','resolved'] as Status[]).map(s=><div key={s} className="rounded-xl bg-white p-4"><p>{s.replace('_',' ')}</p><strong className="text-2xl">{tickets.filter(t=>t.status===s).length}</strong></div>)}</section>
  {error&&<p role="alert" className="text-red-700">{error}</p>}
  {busy&&<p role="status">Working…</p>}
