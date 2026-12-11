@@ -28,8 +28,12 @@ Tenant and user persistence is now implemented in migration 0002. For local admi
 
 ## Login API
 
-Set JWT_SECRET to a randomly generated secret of at least 32 bytes in the API process environment. After provisioning a user, POST /auth/login with email and password as JSON. Use the returned access_token in the Authorization: Bearer header for GET /auth/me. Disabled users and changed roles or tenant memberships invalidate existing tokens. The administrator dependency is available and ticket routes enforce tenant ownership. Do not expose this development API publicly. Login rate limiting and frontend authentication are pending.
+Set JWT_SECRET to a randomly generated secret of at least 32 bytes in the API process environment. After provisioning a user, POST /auth/login with email and password as JSON. Use the returned access_token in the Authorization: Bearer header for GET /auth/me. Disabled users and changed roles or tenant memberships invalidate existing tokens. The administrator dependency is available and ticket routes enforce tenant ownership. Do not expose this development API publicly. Login rate limiting is pending.
 
 ## Tenant-scoped tickets
 
-Run `alembic upgrade head` before starting the API. All ticket requests now require the Bearer token from login. Existing unassigned tickets are hidden, not deleted. The dashboard still needs authentication integration and cannot yet manage protected tickets. See [security notes](docs/security.md).
+Run `alembic upgrade head` before starting the API. All ticket requests now require the Bearer token from login. Existing unassigned tickets are hidden, not deleted. The dashboard now signs in before accessing protected tickets. See [security notes](docs/security.md).
+
+## Browser session
+
+Sign in using a locally provisioned account. The React dashboard keeps the access token in memory only, attaches it to ticket requests and clears the session on sign-out or an HTTP 401 response. Reloading the page requires signing in again. Expiration is detected on the next API request; logout does not revoke a previously issued token on the server. No refresh token is implemented. Use HTTPS for any future deployment. Run `npm test` and `npm run build` in frontend to validate the client.
