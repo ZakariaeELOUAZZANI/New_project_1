@@ -10,4 +10,8 @@ Migration 0002 adds tenants and users, with globally unique normalized email add
 
 Migration 0003 adds a nullable tenant foreign key and index. Existing unassigned tickets remain quarantined (invisible to every tenant); no ownership is guessed. New tickets always inherit the authenticated user's tenant. All ticket routes require a valid active identity; reads and updates are scoped by tenant, including administrators. Cross-tenant IDs return 404. Both roles may manage their own tenant's tickets. Legacy assignment requires a separately reviewed operator procedure.
 
-Frontend login, login rate limiting, database-level row security and runtime verification remain pending. Do not expose the demo publicly.
+Login rate limiting, database-level row security and runtime verification remain pending. Do not expose the demo publicly.
+
+## Browser session
+
+Sign in using a locally provisioned account. The React dashboard keeps the access token in memory only, attaches it to ticket requests and clears the session on sign-out or an HTTP 401 response. Reloading the page requires signing in again. Expiration is detected on the next API request; logout does not revoke a previously issued token on the server. No refresh token is implemented. Use HTTPS for any future deployment. Run `npm test` and `npm run build` in frontend to validate the client.
