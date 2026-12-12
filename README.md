@@ -18,7 +18,7 @@ With the backend running on port 8000, open another terminal in `frontend`, run 
 
 ## Status
 
-Ticket persistence is implemented. Backend authentication and tenant-scoped ticket access are implemented. Vector retrieval and AI integrations are pending. Use synthetic data only. Do not expose this development API publicly.
+Ticket persistence is implemented. Backend authentication and tenant-scoped ticket access are implemented. Local vector retrieval is implemented; AI integrations are pending. Use synthetic data only. Do not expose this development API publicly.
 
 ## Security development
 
@@ -40,4 +40,8 @@ Sign in using a locally provisioned account. The React dashboard keeps the acces
 
 ## Knowledge base
 
-Migration 0004 enables the vector extension on PostgreSQL and creates tenant-owned documents and ordered chunks. SQLite supports document ingestion without vector search. Administrators can POST /knowledge/documents with title and content (plain text, up to 100000 characters). Authenticated users can GET /knowledge/documents to list their own tenant's document metadata. Documents are split into 1000-character chunks with 150-character overlap. Embeddings, similarity search and AI generation are not implemented yet. PostgreSQL must have pgvector installed and the migration user must be allowed to enable the extension. Use synthetic documents only.
+Migration 0004 enables the vector extension on PostgreSQL and creates tenant-owned documents and ordered chunks. SQLite supports document ingestion without vector search. Administrators can POST /knowledge/documents with title and content (plain text, up to 100000 characters). Authenticated users can GET /knowledge/documents to list their own tenant's document metadata. Documents are split into 1000-character chunks with 150-character overlap. Local lexical embeddings and similarity search are implemented; AI generation is pending. PostgreSQL must have pgvector installed and the migration user must be allowed to enable the extension. Use synthetic documents only.
+
+## Vector retrieval
+
+Migration 0005 adds 384-dimensional embeddings. New imports are indexed automatically. Administrators can POST /knowledge/reindex to index existing chunks. Authenticated users can POST /knowledge/search with {"query":"API timeout","limit":5} to retrieve positive-scoring chunks from their own tenant, including document IDs, titles and positions. PostgreSQL uses pgvector cosine distance; SQLite uses a local dot product on normalized vectors. The deterministic hashed-token embedding is a lexical demo baseline, not a semantic model. It requires no API key and sends no text externally. Reindex all documents when changing embedding models. See [retrieval notes](docs/retrieval.md).

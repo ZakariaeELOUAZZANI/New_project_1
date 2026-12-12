@@ -7,6 +7,10 @@ from auth import Identity
 from auth_routes import current_user, require_admin
 from database import KnowledgeDocument, KnowledgeChunk, get_db
 from chunking import split_document
+from embeddings import embed, similarity
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import cast
+from embeddings import DIMENSIONS
 
 router = APIRouter(prefix="/knowledge")
 
@@ -19,10 +23,16 @@ def ingest(data: DocumentInput, db: Session = Depends(get_db), identity: Identit
     chunks = split_document(data.content)
     if not chunks or not data.title.strip():
         raise HTTPException(422, "Document must not be blank")
+    vectors = []
+    for chunk in chunks:
+        try:
+            vectors.append(embed(chunk))
+        except ValueError:
+            vectors.append(None)
     document = KnowledgeDocument(id=str(uuid4()), tenant_id=identity.tenant_id, title=data.title.strip(), content=data.content.strip())
     db.add(document)
     db.flush()
-    db.add_all([KnowledgeChunk(id=str(uuid4()), document_id=document.id, position=i, content=chunk) for i, chunk in enumerate(chunks)])
+    db.add_all([KnowledgeChunk(id=str(uuid4()), document_id=document.id, position=i, content=chunk, embedding=vectors[i]) for i, chunk in enumerate(chunks)])
     db.commit()
     return {"id": document.id, "title": document.title, "chunk_count": len(chunks)}
 
@@ -30,3 +40,41 @@ def ingest(data: DocumentInput, db: Session = Depends(get_db), identity: Identit
 def documents(db: Session = Depends(get_db), identity: Identity = Depends(current_user)):
     rows = db.execute(select(KnowledgeDocument.id, KnowledgeDocument.title).where(KnowledgeDocument.tenant_id == identity.tenant_id).order_by(KnowledgeDocument.id)).all()
     return [{"id": row.id, "title": row.title} for row in rows]
+
+class SearchInput(BaseModel):
+    query: str = Field(min_length=1, max_length=2000)
+    limit: int = Field(default=5, ge=1, le=20)
+
+@router.post("/search")
+def search(data: SearchInput, db: Session = Depends(get_db), identity: Identity = Depends(current_user)):
+    try:
+        vector = embed(data.query)
+    except ValueError:
+        raise HTTPException(422, "Query must contain searchable text")
+    statement = select(KnowledgeChunk, KnowledgeDocument.title).join(KnowledgeDocument).where(
+        KnowledgeDocument.tenant_id == identity.tenant_id,
+        KnowledgeChunk.embedding.is_not(None))
+    if db.get_bind().dialect.name == "postgresql":
+        distance = cast(KnowledgeChunk.embedding, Vector(DIMENSIONS)).cosine_distance(vector)
+        rows = db.execute(statement.add_columns(distance).order_by(distance, KnowledgeChunk.id).limit(data.limit)).all()
+        ranked = [(chunk, title, 1 - float(dist)) for chunk, title, dist in rows]
+    else:
+        ranked = [(chunk, title, similarity(chunk.embedding, vector)) for chunk, title in db.execute(statement)]
+        ranked.sort(key=lambda row: (-row[2], row[0].id))
+        ranked = ranked[:data.limit]
+    return [{"document_id": chunk.document_id, "title": title, "position": chunk.position,
+             "content": chunk.content, "score": score} for chunk, title, score in ranked if score > 0]
+
+@router.post("/reindex")
+def reindex(db: Session = Depends(get_db), identity: Identity = Depends(require_admin)):
+    statement = select(KnowledgeChunk).join(KnowledgeDocument).where(
+        KnowledgeDocument.tenant_id == identity.tenant_id, KnowledgeChunk.embedding.is_(None))
+    count = 0
+    for chunk in db.scalars(statement):
+        try:
+            chunk.embedding = embed(chunk.content)
+            count += 1
+        except ValueError:
+            continue
+    db.commit()
+    return {"indexed": count}

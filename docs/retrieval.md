@@ -1,0 +1,3 @@
+# Retrieval
+
+The local baseline hashes case-folded word tokens into 384 signed dimensions and normalizes the result. It is deterministic and suitable for synthetic demonstrations, but hash collisions and missing semantic relationships limit accuracy. Punctuation-only chunks remain unindexed. Search filters by authenticated tenant before ranking. PostgreSQL performs exact cosine ranking; SQLite is a small-data fallback. No approximate index is configured. The reindex endpoint is administrator-only and processes missing embeddings for the caller's tenant. Before production, add bounded batch processing, semantic embeddings, retrieval evaluation and database integration tests. No document text is sent to an external provider.

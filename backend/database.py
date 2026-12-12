@@ -1,4 +1,7 @@
 import os
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import JSON
+from embeddings import DIMENSIONS
 from sqlalchemy import create_engine, String, Text, ForeignKey, Boolean, CheckConstraint, Integer, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
@@ -50,3 +53,4 @@ class KnowledgeChunk(Base):
     document_id: Mapped[str] = mapped_column(ForeignKey("knowledge_documents.id", ondelete="CASCADE"))
     position: Mapped[int] = mapped_column(Integer)
     content: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float] | None] = mapped_column(JSON().with_variant(Vector(DIMENSIONS), "postgresql"), nullable=True)
