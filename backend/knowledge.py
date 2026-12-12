@@ -59,7 +59,7 @@ def search(data: SearchInput, db: Session = Depends(get_db), identity: Identity 
         rows = db.execute(statement.add_columns(distance).order_by(distance, KnowledgeChunk.id).limit(data.limit)).all()
         ranked = [(chunk, title, 1 - float(dist)) for chunk, title, dist in rows]
     else:
-        ranked = [(chunk, title, similarity(chunk.embedding, vector)) for chunk, title in db.execute(statement)]
+        ranked = [(chunk, title, similarity(chunk.embedding, vector)) for chunk, title in db.execute(statement) if chunk.embedding is not None]
         ranked.sort(key=lambda row: (-row[2], row[0].id))
         ranked = ranked[:data.limit]
     return [{"document_id": chunk.document_id, "title": title, "position": chunk.position,
@@ -68,9 +68,11 @@ def search(data: SearchInput, db: Session = Depends(get_db), identity: Identity 
 @router.post("/reindex")
 def reindex(db: Session = Depends(get_db), identity: Identity = Depends(require_admin)):
     statement = select(KnowledgeChunk).join(KnowledgeDocument).where(
-        KnowledgeDocument.tenant_id == identity.tenant_id, KnowledgeChunk.embedding.is_(None))
+        KnowledgeDocument.tenant_id == identity.tenant_id)
     count = 0
     for chunk in db.scalars(statement):
+        if chunk.embedding is not None:
+            continue
         try:
             chunk.embedding = embed(chunk.content)
             count += 1
