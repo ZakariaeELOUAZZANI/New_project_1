@@ -53,4 +53,4 @@ class KnowledgeChunk(Base):
     document_id: Mapped[str] = mapped_column(ForeignKey("knowledge_documents.id", ondelete="CASCADE"))
     position: Mapped[int] = mapped_column(Integer)
     content: Mapped[str] = mapped_column(Text)
-    embedding: Mapped[list[float] | None] = mapped_column(JSON().with_variant(Vector(DIMENSIONS), "postgresql"), nullable=True)
+    embedding: Mapped[list[float] | None] = mapped_column(JSON(none_as_null=True).with_variant(Vector(DIMENSIONS), "postgresql"), nullable=True)
