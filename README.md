@@ -47,3 +47,7 @@ Migration 0004 enables the vector extension on PostgreSQL and creates tenant-own
 Migration 0005 adds 384-dimensional embeddings. New imports are indexed automatically. Administrators can POST /knowledge/reindex to index existing chunks. Authenticated users can POST /knowledge/search with {"query":"API timeout","limit":5} to retrieve positive-scoring chunks from their own tenant, including document IDs, titles and positions. PostgreSQL uses pgvector cosine distance; SQLite uses a local dot product on normalized vectors. The deterministic hashed-token embedding is a lexical demo baseline, not a semantic model. It requires no API key and sends no text externally. Reindex all documents when changing embedding models. See [retrieval notes](docs/retrieval.md).
 
 Missing embeddings are stored as SQL NULL on SQLite. Retrieval skips legacy JSON null values and reindexing retries missing vectors only; changing embedding models requires a separate full rebuild.
+
+## Diagnostic agent
+
+The Claude adapter and internal diagnostic draft function are implemented but not exposed through an API. Configure ANTHROPIC_API_KEY and ANTHROPIC_MODEL locally; use synthetic tickets only. See [agent notes](docs/agents.md). Tests use a fake provider. LangGraph and human review persistence are pending.
