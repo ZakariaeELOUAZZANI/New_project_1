@@ -5,3 +5,7 @@ The first diagnostic agent produces an internal text draft from a ticket title a
 Set ANTHROPIC_API_KEY and ANTHROPIC_MODEL in the local process environment to use ClaudeModel. Never commit credentials. Only synthetic tickets should be submitted during development; the provider receives ticket text. The adapter rejects incomplete and empty responses and uses a bounded request timeout.
 
 The diagnostic function is not yet exposed through an API. LangGraph orchestration, tenant-scoped retrieval, structured outputs, persistent review and evaluation remain pending. Unit tests use a fake client and do not call Anthropic.
+
+## Documentation agent
+
+`document_answer` accepts up to five retrieved passages and returns an internal JSON-derived draft with validated source IDs, document IDs, titles and chunk positions. Duplicate citations are removed; unknown IDs and malformed responses are rejected. Empty retrieval returns a fixed response without calling Claude. The caller must supply tenant-scoped passages from the retrieval layer; the agent itself does not query the database or enforce tenant ownership. Citation validation checks references, not factual entailment. API wiring, semantic embeddings, orchestration and human review persistence remain pending.
