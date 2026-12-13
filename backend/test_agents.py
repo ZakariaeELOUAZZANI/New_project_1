@@ -29,3 +29,33 @@ def test_incomplete_response():
 def test_blank_ticket():
     with pytest.raises(ValueError):
         diagnose(None, "", "description")
+
+
+from agents import document_answer
+
+class FakeDocumentationModel:
+    def __init__(self, response):
+        self.response = response
+
+    def generate(self, system, prompt):
+        self.payload = json.loads(prompt)
+        return json.dumps(self.response)
+
+PASSAGE = {"document_id": "synthetic-doc", "position": 0,
+           "title": "Gateway guide", "content": "Check upstream latency."}
+
+def test_documentation_citations():
+    model = FakeDocumentationModel({"answer": "Check latency.", "citations": [1, 1]})
+    result = document_answer(model, "Timeout?", [PASSAGE])
+    assert result["sources"] == [{"source_id": 1, "document_id": "synthetic-doc",
+                                  "position": 0, "title": "Gateway guide"}]
+    assert model.payload["passages"][0]["content"] == PASSAGE["content"]
+
+@pytest.mark.parametrize("citation", [0, 2, True, "1"])
+def test_documentation_rejects_unknown_citations(citation):
+    model = FakeDocumentationModel({"answer": "Draft", "citations": [citation]})
+    with pytest.raises(ValueError, match="Unknown source"):
+        document_answer(model, "Timeout?", [PASSAGE])
+
+def test_documentation_without_evidence():
+    assert document_answer(None, "Timeout?", [])["sources"] == []
