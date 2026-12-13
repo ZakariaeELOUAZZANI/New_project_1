@@ -51,3 +51,7 @@ Missing embeddings are stored as SQL NULL on SQLite. Retrieval skips legacy JSON
 ## Diagnostic agent
 
 The Claude adapter and internal diagnostic draft function are implemented but not exposed through an API. Configure ANTHROPIC_API_KEY and ANTHROPIC_MODEL locally; use synthetic tickets only. See [agent notes](docs/agents.md). Tests use a fake provider. LangGraph and human review persistence are pending.
+
+## Documentation agent
+
+`document_answer` accepts up to five retrieved passages and returns an internal JSON-derived draft with validated source IDs, document IDs, titles and chunk positions. Duplicate citations are removed; unknown IDs and malformed responses are rejected. Empty retrieval returns a fixed response without calling Claude. The caller must supply tenant-scoped passages from the retrieval layer; the agent itself does not query the database or enforce tenant ownership. Citation validation checks references, not factual entailment. API wiring, semantic embeddings, orchestration and human review persistence remain pending.
