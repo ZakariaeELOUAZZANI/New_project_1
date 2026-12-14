@@ -60,3 +60,8 @@ The Claude adapter and internal diagnostic draft function are implemented but no
 ## Retrieval integration
 
 `answer_from_knowledge` retrieves up to five passages using the authenticated identity’s tenant ID and passes them to the documentation agent. The search endpoint shares the same retrieval function. This internal service is not yet exposed as an agent API; callers must supply a server-authenticated identity. Semantic embeddings and end-to-end isolation tests remain pending.
+
+
+## Code analysis agent
+
+An internal code analysis function accepts bounded, authorized code excerpts and returns a draft with validated source references. It does not execute code or write to GitHub. Repository retrieval and API integration are pending. See [agent notes](docs/agents.md).
