@@ -47,21 +47,27 @@ class SearchInput(BaseModel):
 
 @router.post("/search")
 def search(data: SearchInput, db: Session = Depends(get_db), identity: Identity = Depends(current_user)):
+    return retrieve_passages(db, identity.tenant_id, data.query, data.limit)
+
+
+def retrieve_passages(db: Session, tenant_id: str, query: str, limit: int = 5):
+    if not 1 <= limit <= 20:
+        raise ValueError("Invalid retrieval limit")
     try:
-        vector = embed(data.query)
+        vector = embed(query)
     except ValueError:
         raise HTTPException(422, "Query must contain searchable text")
     statement = select(KnowledgeChunk, KnowledgeDocument.title).join(KnowledgeDocument).where(
-        KnowledgeDocument.tenant_id == identity.tenant_id,
+        KnowledgeDocument.tenant_id == tenant_id,
         KnowledgeChunk.embedding.is_not(None))
     if db.get_bind().dialect.name == "postgresql":
         distance = cast(KnowledgeChunk.embedding, Vector(DIMENSIONS)).cosine_distance(vector)
-        rows = db.execute(statement.add_columns(distance).order_by(distance, KnowledgeChunk.id).limit(data.limit)).all()
+        rows = db.execute(statement.add_columns(distance).order_by(distance, KnowledgeChunk.id).limit(limit)).all()
         ranked = [(chunk, title, 1 - float(dist)) for chunk, title, dist in rows]
     else:
         ranked = [(chunk, title, similarity(chunk.embedding, vector)) for chunk, title in db.execute(statement) if chunk.embedding is not None]
         ranked.sort(key=lambda row: (-row[2], row[0].id))
-        ranked = ranked[:data.limit]
+        ranked = ranked[:limit]
     return [{"document_id": chunk.document_id, "title": title, "position": chunk.position,
              "content": chunk.content, "score": score} for chunk, title, score in ranked if score > 0]
 
