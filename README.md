@@ -55,3 +55,8 @@ The Claude adapter and internal diagnostic draft function are implemented but no
 ## Documentation agent
 
 `document_answer` accepts up to five retrieved passages and returns an internal JSON-derived draft with validated source IDs, document IDs, titles and chunk positions. Duplicate citations are removed; unknown IDs and malformed responses are rejected. Empty retrieval returns a fixed response without calling Claude. The caller must supply tenant-scoped passages from the retrieval layer; the agent itself does not query the database or enforce tenant ownership. Citation validation checks references, not factual entailment. API wiring, semantic embeddings, orchestration and human review persistence remain pending.
+
+
+## Retrieval integration
+
+`answer_from_knowledge` retrieves up to five passages using the authenticated identity’s tenant ID and passes them to the documentation agent. The search endpoint shares the same retrieval function. This internal service is not yet exposed as an agent API; callers must supply a server-authenticated identity. Semantic embeddings and end-to-end isolation tests remain pending.
