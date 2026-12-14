@@ -39,3 +39,12 @@ def document_answer(model: TextModel, question: str, passages: list[dict]) -> di
         {k: v for k, v in sources[i - 1].items() if k != "content"}
         for i in dict.fromkeys(citations)
     ]}
+
+
+def answer_from_knowledge(model: TextModel, db, identity, question: str) -> dict:
+    from knowledge import retrieve_passages
+
+    if not question.strip() or len(question) > 2000:
+        raise ValueError("Question must contain 1 to 2000 characters")
+    passages = retrieve_passages(db, identity.tenant_id, question, limit=5)
+    return document_answer(model, question, passages)
