@@ -73,3 +73,26 @@ def test_knowledge_agent_uses_authenticated_tenant(monkeypatch):
     model = FakeDocumentationModel({"answer": "Check latency.", "citations": [1]})
     result = answer_from_knowledge(model, db, SimpleNamespace(tenant_id="tenant-a"), "Timeout?")
     assert result["sources"][0]["document_id"] == "synthetic-doc"
+
+
+from agents import analyze_code
+
+def test_code_analysis_citations():
+    model = FakeDocumentationModel({"analysis": "Check the timeout.", "citations": [1, 1]})
+    result = analyze_code(model, "Why timeout?", [{"path": "api.py", "content": "timeout = 1"}])
+    assert result == {"analysis": "Check the timeout.", "sources": [{"source_id": 1, "path": "api.py"}]}
+
+@pytest.mark.parametrize("citation", [0, 2, True, "1"])
+def test_code_analysis_rejects_unknown_citations(citation):
+    model = FakeDocumentationModel({"analysis": "Draft", "citations": [citation]})
+    with pytest.raises(ValueError, match="Unknown code citation"):
+        analyze_code(model, "Why timeout?", [{"path": "api.py", "content": "timeout = 1"}])
+
+def test_code_analysis_without_evidence():
+    assert analyze_code(None, "Why timeout?", [])["sources"] == []
+
+def test_code_analysis_bounds_context():
+    model = FakeDocumentationModel({"analysis": "Insufficient evidence.", "citations": []})
+    analyze_code(model, "Why timeout?", [{"path": f"{i}.py", "content": "x" * 9000} for i in range(6)])
+    assert len(model.payload["excerpts"]) == 5
+    assert len(model.payload["excerpts"][0]["content"]) == 8000
