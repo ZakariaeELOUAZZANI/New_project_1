@@ -14,3 +14,8 @@ The diagnostic function is not yet exposed through an API. LangGraph orchestrati
 ## Retrieval integration
 
 `answer_from_knowledge` retrieves up to five passages using the authenticated identity’s tenant ID and passes them to the documentation agent. The search endpoint shares the same retrieval function. This internal service is not yet exposed as an agent API; callers must supply a server-authenticated identity. Semantic embeddings and end-to-end isolation tests remain pending.
+
+
+## Code analysis agent
+
+`analyze_code` produces an internal analysis draft from a question and up to five caller-supplied code excerpts (8000 characters each). It validates citation IDs and returns source paths without echoing the raw excerpts. Empty evidence does not invoke the model. The function has no repository access, execution tools or delivery mechanism. Callers must authorize repository access, enforce tenant ownership and remove secrets before passing excerpts to the model. Citation validity does not establish factual correctness. GitHub read-only retrieval, orchestration and persistent human review remain pending.
