@@ -59,3 +59,17 @@ def test_documentation_rejects_unknown_citations(citation):
 
 def test_documentation_without_evidence():
     assert document_answer(None, "Timeout?", [])["sources"] == []
+
+
+def test_knowledge_agent_uses_authenticated_tenant(monkeypatch):
+    from agents import answer_from_knowledge
+    import knowledge
+
+    db = object()
+    def retrieve(session, tenant_id, query, limit):
+        assert (session, tenant_id, query, limit) == (db, "tenant-a", "Timeout?", 5)
+        return [PASSAGE]
+    monkeypatch.setattr(knowledge, "retrieve_passages", retrieve)
+    model = FakeDocumentationModel({"answer": "Check latency.", "citations": [1]})
+    result = answer_from_knowledge(model, db, SimpleNamespace(tenant_id="tenant-a"), "Timeout?")
+    assert result["sources"][0]["document_id"] == "synthetic-doc"
