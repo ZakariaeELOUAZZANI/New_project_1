@@ -19,3 +19,7 @@ The diagnostic function is not yet exposed through an API. LangGraph orchestrati
 ## Code analysis agent
 
 `analyze_code` produces an internal analysis draft from a question and up to five caller-supplied code excerpts (8000 characters each). It validates citation IDs and returns source paths without echoing the raw excerpts. Empty evidence does not invoke the model. The function has no repository access, execution tools or delivery mechanism. Callers must authorize repository access, enforce tenant ownership and remove secrets before passing excerpts to the model. Citation validity does not establish factual correctness. GitHub read-only retrieval, orchestration and persistent human review remain pending.
+
+## Read-only GitHub source retrieval
+
+`GitHubReader` uses GET requests to the GitHub contents API with a server-supplied tenant repository allowlist. It rejects unsupported or sensitive paths, oversized responses and common secret patterns. Use only synthetic source files and a dedicated read-only credential configured outside the repository. Secret detection is heuristic, not a guarantee; review source before sending it to a model. The reader is not yet wired to the agent or an HTTP endpoint. Tests use HTTPX mock transport; no live GitHub request is required.
