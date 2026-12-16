@@ -81,3 +81,14 @@ def analyze_code(model: TextModel, question: str, excerpts: list[dict]) -> dict:
         {"source_id": i, "path": sources[i - 1]["path"]}
         for i in dict.fromkeys(citations)
     ]}
+
+
+def analyze_from_github(model: TextModel, reader, identity, question: str,
+                        repository: str, paths: list[str]) -> dict:
+    if not question.strip() or len(question) > 2000:
+        raise ValueError("Question must contain 1 to 2000 characters")
+    if len(paths) > 5:
+        raise ValueError("At most five source paths are allowed")
+    excerpts = [reader.read(identity.tenant_id, repository, path)
+                for path in dict.fromkeys(paths)]
+    return analyze_code(model, question, excerpts)
