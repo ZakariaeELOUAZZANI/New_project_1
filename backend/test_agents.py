@@ -96,3 +96,38 @@ def test_code_analysis_bounds_context():
     analyze_code(model, "Why timeout?", [{"path": f"{i}.py", "content": "x" * 9000} for i in range(6)])
     assert len(model.payload["excerpts"]) == 5
     assert len(model.payload["excerpts"][0]["content"]) == 8000
+
+
+def test_github_agent_uses_authenticated_tenant():
+    from agents import analyze_from_github
+    from github_client import GitHubReader
+    import base64
+    import httpx
+
+    def handler(request):
+        assert request.method == "GET"
+        assert request.url.path == "/repos/demo/service/contents/api.py"
+        return httpx.Response(200, json={"type": "file", "encoding": "base64",
+            "content": base64.b64encode(b"timeout = 1").decode()})
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        reader = GitHubReader(client, {"tenant-a": {"demo/service"}})
+        model = FakeDocumentationModel({"analysis": "Check timeout.", "citations": [1]})
+        result = analyze_from_github(model, reader, SimpleNamespace(tenant_id="tenant-a"),
+                                     "Timeout?", "demo/service", ["api.py", "api.py"])
+        assert result["sources"] == [{"source_id": 1, "path": "demo/service/api.py"}]
+        assert len(model.payload["excerpts"]) == 1
+        with pytest.raises(PermissionError):
+            analyze_from_github(None, reader, SimpleNamespace(tenant_id="tenant-b"),
+                                "Timeout?", "demo/service", ["api.py"])
+
+
+def test_github_agent_rejects_excess_paths_before_reading():
+    from agents import analyze_from_github
+    with pytest.raises(ValueError, match="five"):
+        analyze_from_github(None, None, None, "Timeout?", "demo/service", ["api.py"] * 6)
+
+
+def test_github_agent_empty_paths_without_model():
+    from agents import analyze_from_github
+    assert analyze_from_github(None, None, None, "Timeout?", "demo/service", [])["sources"] == []
