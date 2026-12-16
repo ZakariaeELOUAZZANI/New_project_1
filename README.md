@@ -68,4 +68,6 @@ An internal code analysis function accepts bounded, authorized code excerpts and
 
 ## Read-only GitHub source retrieval
 
-`GitHubReader` uses GET requests to the GitHub contents API with a server-supplied tenant repository allowlist. It rejects unsupported or sensitive paths, oversized responses and common secret patterns. Use only synthetic source files and a dedicated read-only credential configured outside the repository. Secret detection is heuristic, not a guarantee; review source before sending it to a model. The reader is not yet wired to the agent or an HTTP endpoint. Tests use HTTPX mock transport; no live GitHub request is required.
+`GitHubReader` uses GET requests to the GitHub contents API with a server-supplied tenant repository allowlist. It rejects unsupported or sensitive paths, oversized responses and common secret patterns. Use only synthetic source files and a dedicated read-only credential configured outside the repository. Secret detection is heuristic, not a guarantee; review source before sending it to a model. The internal `analyze_from_github` service connects the reader to the code agent using a server-authenticated identity. No HTTP endpoint is exposed yet. Tests use HTTPX mock transport; no live GitHub request is required.
+
+The service accepts at most five paths, deduplicates them and aborts before model invocation if any read fails. Repository permissions must be supplied by trusted server configuration; persistent allowlists and live integration tests remain pending.
