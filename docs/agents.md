@@ -25,3 +25,8 @@ The diagnostic function is not yet exposed through an API. LangGraph orchestrati
 `GitHubReader` uses GET requests to the GitHub contents API with a server-supplied tenant repository allowlist. It rejects unsupported or sensitive paths, oversized responses and common secret patterns. Use only synthetic source files and a dedicated read-only credential configured outside the repository. Secret detection is heuristic, not a guarantee; review source before sending it to a model. The internal `analyze_from_github` service connects the reader to the code agent using a server-authenticated identity. No HTTP endpoint is exposed yet. Tests use HTTPX mock transport; no live GitHub request is required.
 
 The service accepts at most five paths, deduplicates them and aborts before model invocation if any read fails. Repository permissions must be supplied by trusted server configuration; persistent allowlists and live integration tests remain pending.
+
+
+## Response drafting agent
+
+`draft_response` consumes internal diagnostic, documentation and code reports. Only cited findings enter its evidence list, with distinct reference numbers across report types. It validates JSON and citation identifiers, deduplicates references and always returns pending_review. It does not send messages or perform external actions. Prompt instructions discourage disclosure of internal code and secrets but do not guarantee safe output; a human must inspect the draft. Callers must provide authorized, tenant-scoped reports. Persistent approval and LangGraph orchestration remain pending.
