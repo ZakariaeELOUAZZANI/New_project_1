@@ -131,3 +131,32 @@ def test_github_agent_rejects_excess_paths_before_reading():
 def test_github_agent_empty_paths_without_model():
     from agents import analyze_from_github
     assert analyze_from_github(None, None, None, "Timeout?", "demo/service", [])["sources"] == []
+
+
+from agents import draft_response
+
+def test_response_draft_requires_review():
+    model = FakeDocumentationModel({"reply": "Please check latency.", "citations": [1, 1, 2]})
+    result = draft_response(model, "Timeout", "Synthetic failure", "Possible latency",
+        {"answer": "Check latency", "sources": [{"document_id": "demo"}]},
+        {"analysis": "Check timeout", "sources": [{"path": "api.py"}]})
+    assert result["status"] == "pending_review"
+    assert result["reply"] == "Please check latency."
+    assert [s["kind"] for s in result["sources"]] == ["documentation", "code"]
+    assert all("finding" not in s for s in result["sources"])
+
+@pytest.mark.parametrize("citation", [0, 2, True, "1"])
+def test_response_rejects_unknown_citations(citation):
+    model = FakeDocumentationModel({"reply": "Draft", "citations": [citation]})
+    with pytest.raises(ValueError, match="Unknown response citation"):
+        draft_response(model, "Timeout", "Synthetic failure", "Possible latency",
+            {"answer": "Check latency", "sources": [{"document_id": "demo"}]},
+            {"analysis": "No code", "sources": []})
+
+def test_response_without_sources():
+    model = FakeDocumentationModel({"reply": "Please provide timestamps.", "citations": []})
+    result = draft_response(model, "Timeout", "Synthetic failure", "Missing evidence",
+        {"answer": "No documentation", "sources": []},
+        {"analysis": "No code", "sources": []})
+    assert result["sources"] == []
+    assert result["status"] == "pending_review"
