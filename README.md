@@ -76,3 +76,7 @@ The service accepts at most five paths, deduplicates them and aborts before mode
 ## Response drafting agent
 
 `draft_response` combines the ticket, diagnostic and cited findings into a customer-facing draft with validated references and a fixed pending_review status. It has no delivery mechanism. Persistent approval, orchestration and API wiring are still pending. See [agent notes](docs/agents.md).
+
+## LangGraph orchestration
+
+`run_support` in `backend/orchestrator.py` executes diagnostic, tenant-scoped documentation retrieval, optional authorized GitHub analysis, and response drafting sequentially. The graph returns an internal pending_review draft only. It stops on errors and does not send messages or mutate external systems. Callers must provide a server-authenticated identity and a trusted repository reader. API wiring, persistent approvals, and live integration validation remain pending. Run `pytest test_orchestrator.py` from backend after installing requirements.
