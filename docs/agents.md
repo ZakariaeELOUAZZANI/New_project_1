@@ -30,3 +30,7 @@ The service accepts at most five paths, deduplicates them and aborts before mode
 ## Response drafting agent
 
 `draft_response` consumes internal diagnostic, documentation and code reports. Only cited findings enter its evidence list, with distinct reference numbers across report types. It validates JSON and citation identifiers, deduplicates references and always returns pending_review. It does not send messages or perform external actions. Prompt instructions discourage disclosure of internal code and secrets but do not guarantee safe output; a human must inspect the draft. Callers must provide authorized, tenant-scoped reports. Persistent approval and LangGraph orchestration remain pending.
+
+## LangGraph orchestration
+
+`run_support` in `backend/orchestrator.py` executes diagnostic, tenant-scoped documentation retrieval, optional authorized GitHub analysis, and response drafting sequentially. The graph returns an internal pending_review draft only. It stops on errors and does not send messages or mutate external systems. Callers must provide a server-authenticated identity and a trusted repository reader. API wiring, persistent approvals, and live integration validation remain pending. Run `pytest test_orchestrator.py` from backend after installing requirements.
