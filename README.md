@@ -18,7 +18,7 @@ With the backend running on port 8000, open another terminal in `frontend`, run 
 
 ## Status
 
-Ticket persistence is implemented. Backend authentication and tenant-scoped ticket access are implemented. Local vector retrieval is implemented; AI integrations are pending. Use synthetic data only. Do not expose this development API publicly.
+Ticket persistence is implemented. Backend authentication and tenant-scoped ticket access are implemented. Local vector retrieval, LangGraph orchestration and persistent draft review endpoints are implemented. The dashboard draft review interface and external integrations are still in development. Use synthetic data only. Do not expose this development API publicly.
 
 ## Security development
 
@@ -40,7 +40,7 @@ Sign in using a locally provisioned account. The React dashboard keeps the acces
 
 ## Knowledge base
 
-Migration 0004 enables the vector extension on PostgreSQL and creates tenant-owned documents and ordered chunks. SQLite supports document ingestion without vector search. Administrators can POST /knowledge/documents with title and content (plain text, up to 100000 characters). Authenticated users can GET /knowledge/documents to list their own tenant's document metadata. Documents are split into 1000-character chunks with 150-character overlap. Local lexical embeddings and similarity search are implemented; AI generation is pending. PostgreSQL must have pgvector installed and the migration user must be allowed to enable the extension. Use synthetic documents only.
+Migration 0004 enables the vector extension on PostgreSQL and creates tenant-owned documents and ordered chunks. SQLite supports document ingestion and local similarity search. Administrators can POST /knowledge/documents with title and content (plain text, up to 100000 characters). Authenticated users can GET /knowledge/documents to list their own tenant's document metadata. Documents are split into 1000-character chunks with 150-character overlap. Local lexical embeddings and similarity search support AI draft generation. PostgreSQL must have pgvector installed and the migration user must be allowed to enable the extension. Use synthetic documents only.
 
 ## Vector retrieval
 
@@ -50,11 +50,11 @@ Missing embeddings are stored as SQL NULL on SQLite. Retrieval skips legacy JSON
 
 ## Diagnostic agent
 
-The Claude adapter and internal diagnostic draft function are implemented but not exposed through an API. Configure ANTHROPIC_API_KEY and ANTHROPIC_MODEL locally; use synthetic tickets only. See [agent notes](docs/agents.md). Tests use a fake provider. LangGraph and human review persistence are pending.
+The Claude adapter and internal diagnostic draft function are implemented but not exposed through an API. Configure ANTHROPIC_API_KEY and ANTHROPIC_MODEL locally; use synthetic tickets only. See [agent notes](docs/agents.md). Tests use a fake provider. The diagnostic is now used by the LangGraph workflow and draft generation API.
 
 ## Documentation agent
 
-`document_answer` accepts up to five retrieved passages and returns an internal JSON-derived draft with validated source IDs, document IDs, titles and chunk positions. Duplicate citations are removed; unknown IDs and malformed responses are rejected. Empty retrieval returns a fixed response without calling Claude. The caller must supply tenant-scoped passages from the retrieval layer; the agent itself does not query the database or enforce tenant ownership. Citation validation checks references, not factual entailment. API wiring, semantic embeddings, orchestration and human review persistence remain pending.
+`document_answer` accepts up to five retrieved passages and returns an internal JSON-derived draft with validated source IDs, document IDs, titles and chunk positions. Duplicate citations are removed; unknown IDs and malformed responses are rejected. Empty retrieval returns a fixed response without calling Claude. The caller must supply tenant-scoped passages from the retrieval layer; the agent itself does not query the database or enforce tenant ownership. Citation validation checks references, not factual entailment. Semantic embeddings and end-to-end live provider validation remain pending.
 
 
 ## Retrieval integration
@@ -64,7 +64,7 @@ The Claude adapter and internal diagnostic draft function are implemented but no
 
 ## Code analysis agent
 
-An internal code analysis function accepts bounded, authorized code excerpts and returns a draft with validated source references. It does not execute code or write to GitHub. Repository retrieval and API integration are pending. See [agent notes](docs/agents.md).
+An internal code analysis function accepts bounded, authorized code excerpts and returns a draft with validated source references. It does not execute code or write to GitHub. Read-only repository retrieval is implemented internally; the draft endpoint does not expose repository selection yet. See [agent notes](docs/agents.md).
 
 ## Read-only GitHub source retrieval
 
@@ -75,8 +75,12 @@ The service accepts at most five paths, deduplicates them and aborts before mode
 
 ## Response drafting agent
 
-`draft_response` combines the ticket, diagnostic and cited findings into a customer-facing draft with validated references and a fixed pending_review status. It has no delivery mechanism. Persistent approval, orchestration and API wiring are still pending. See [agent notes](docs/agents.md).
+`draft_response` combines the ticket, diagnostic and cited findings into a customer-facing draft with validated references and a fixed pending_review status. It has no delivery mechanism. Persistent approval, orchestration and draft API wiring are implemented below. See [agent notes](docs/agents.md).
 
 ## LangGraph orchestration
 
-`run_support` in `backend/orchestrator.py` executes diagnostic, tenant-scoped documentation retrieval, optional authorized GitHub analysis, and response drafting sequentially. The graph returns an internal pending_review draft only. It stops on errors and does not send messages or mutate external systems. Callers must provide a server-authenticated identity and a trusted repository reader. API wiring, persistent approvals, and live integration validation remain pending. Run `pytest test_orchestrator.py` from backend after installing requirements.
+`run_support` in `backend/orchestrator.py` executes diagnostic, tenant-scoped documentation retrieval, optional authorized GitHub analysis, and response drafting sequentially. The graph returns an internal pending_review draft only. It stops on errors and does not send messages or mutate external systems. Callers must provide a server-authenticated identity and a trusted repository reader. Persistent approvals and draft API wiring are implemented; live integration validation remains pending. Run `pytest test_orchestrator.py` from backend after installing requirements.
+
+## Persistent draft review
+
+Migration 0006 creates tenant-owned response drafts. Authenticated agents and administrators can generate an internal draft using POST /tickets/{ticket_id}/drafts and list drafts using GET on the same path. Generation uses the stored ticket, tenant-scoped knowledge retrieval and the LangGraph workflow; optional GitHub code retrieval is not yet exposed through this endpoint. Configure ANTHROPIC_API_KEY and ANTHROPIC_MODEL in the server environment to enable generation. Only administrators in the owning tenant can approve or reject a pending draft using PATCH /tickets/{ticket_id}/drafts/{draft_id}/decision with a JSON status of approved or rejected. The decision records the reviewer and timestamp and cannot be overwritten. Approval never sends a message. The frontend review screen, production rate limits and live provider tests remain pending. See [review workflow](docs/review.md).

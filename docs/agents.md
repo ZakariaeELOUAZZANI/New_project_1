@@ -4,11 +4,11 @@ The first diagnostic agent produces an internal text draft from a ticket title a
 
 Set ANTHROPIC_API_KEY and ANTHROPIC_MODEL in the local process environment to use ClaudeModel. Never commit credentials. Only synthetic tickets should be submitted during development; the provider receives ticket text. The adapter rejects incomplete and empty responses and uses a bounded request timeout.
 
-The diagnostic function is not yet exposed through an API. LangGraph orchestration, tenant-scoped retrieval, structured outputs, persistent review and evaluation remain pending. Unit tests use a fake client and do not call Anthropic.
+The diagnostic runs within LangGraph via the draft generation endpoint. Evaluation and live model tests remain pending. Unit tests use a fake client and do not call Anthropic.
 
 ## Documentation agent
 
-`document_answer` accepts up to five retrieved passages and returns an internal JSON-derived draft with validated source IDs, document IDs, titles and chunk positions. Duplicate citations are removed; unknown IDs and malformed responses are rejected. Empty retrieval returns a fixed response without calling Claude. The caller must supply tenant-scoped passages from the retrieval layer; the agent itself does not query the database or enforce tenant ownership. Citation validation checks references, not factual entailment. API wiring, semantic embeddings, orchestration and human review persistence remain pending.
+`document_answer` accepts up to five retrieved passages and returns an internal JSON-derived draft with validated source IDs, document IDs, titles and chunk positions. Duplicate citations are removed; unknown IDs and malformed responses are rejected. Empty retrieval returns a fixed response without calling Claude. The caller must supply tenant-scoped passages from the retrieval layer; the agent itself does not query the database or enforce tenant ownership. Citation validation checks references, not factual entailment. The workflow now retrieves evidence and saves drafts for human review; semantic embeddings and live provider tests remain pending.
 
 
 ## Retrieval integration
@@ -18,7 +18,7 @@ The diagnostic function is not yet exposed through an API. LangGraph orchestrati
 
 ## Code analysis agent
 
-`analyze_code` produces an internal analysis draft from a question and up to five caller-supplied code excerpts (8000 characters each). It validates citation IDs and returns source paths without echoing the raw excerpts. Empty evidence does not invoke the model. The function has no repository access, execution tools or delivery mechanism. Callers must authorize repository access, enforce tenant ownership and remove secrets before passing excerpts to the model. Citation validity does not establish factual correctness. GitHub read-only retrieval, orchestration and persistent human review remain pending.
+`analyze_code` produces an internal analysis draft from a question and up to five caller-supplied code excerpts (8000 characters each). It validates citation IDs and returns source paths without echoing the raw excerpts. Empty evidence does not invoke the model. The function has no repository access, execution tools or delivery mechanism. Callers must authorize repository access, enforce tenant ownership and remove secrets before passing excerpts to the model. Citation validity does not establish factual correctness. Read-only retrieval and orchestration are implemented internally; the draft endpoint does not expose optional code paths yet.
 
 ## Read-only GitHub source retrieval
 
@@ -29,8 +29,8 @@ The service accepts at most five paths, deduplicates them and aborts before mode
 
 ## Response drafting agent
 
-`draft_response` consumes internal diagnostic, documentation and code reports. Only cited findings enter its evidence list, with distinct reference numbers across report types. It validates JSON and citation identifiers, deduplicates references and always returns pending_review. It does not send messages or perform external actions. Prompt instructions discourage disclosure of internal code and secrets but do not guarantee safe output; a human must inspect the draft. Callers must provide authorized, tenant-scoped reports. Persistent approval and LangGraph orchestration remain pending.
+`draft_response` consumes internal diagnostic, documentation and code reports. Only cited findings enter its evidence list, with distinct reference numbers across report types. It validates JSON and citation identifiers, deduplicates references and always returns pending_review. It does not send messages or perform external actions. Prompt instructions discourage disclosure of internal code and secrets but do not guarantee safe output; a human must inspect the draft. Callers must provide authorized, tenant-scoped reports. LangGraph orchestration and persistent approval are implemented. See [review workflow](review.md).
 
 ## LangGraph orchestration
 
-`run_support` in `backend/orchestrator.py` executes diagnostic, tenant-scoped documentation retrieval, optional authorized GitHub analysis, and response drafting sequentially. The graph returns an internal pending_review draft only. It stops on errors and does not send messages or mutate external systems. Callers must provide a server-authenticated identity and a trusted repository reader. API wiring, persistent approvals, and live integration validation remain pending. Run `pytest test_orchestrator.py` from backend after installing requirements.
+`run_support` in `backend/orchestrator.py` executes diagnostic, tenant-scoped documentation retrieval, optional authorized GitHub analysis, and response drafting sequentially. The graph returns an internal pending_review draft only. It stops on errors and does not send messages or mutate external systems. Callers must provide a server-authenticated identity and a trusted repository reader. The draft API invokes this workflow without optional GitHub code retrieval; persistent approvals are implemented. Live integration validation remains pending. Run `pytest test_orchestrator.py` from backend after installing requirements.

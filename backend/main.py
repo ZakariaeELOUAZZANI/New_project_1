@@ -13,6 +13,8 @@ app = FastAPI(title="AI Support Hub")
 app.include_router(auth_router)
 from knowledge import router as knowledge_router
 app.include_router(knowledge_router)
+from drafts import router as drafts_router
+app.include_router(drafts_router)
 Status = Literal["open", "in_progress", "resolved"]
 
 class TicketInput(BaseModel):

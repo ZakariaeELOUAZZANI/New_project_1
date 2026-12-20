@@ -1,4 +1,6 @@
 import os
+from datetime import datetime
+from sqlalchemy import DateTime
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import JSON
 from embeddings import DIMENSIONS
@@ -54,3 +56,24 @@ class KnowledgeChunk(Base):
     position: Mapped[int] = mapped_column(Integer)
     content: Mapped[str] = mapped_column(Text)
     embedding: Mapped[list[float] | None] = mapped_column(JSON(none_as_null=True).with_variant(Vector(DIMENSIONS), "postgresql"), nullable=True)
+
+class ResponseDraft(Base):
+    __tablename__ = "response_drafts"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending_review', 'approved', 'rejected')", name="ck_drafts_status"),
+        CheckConstraint(
+            "(status = 'pending_review' AND reviewed_by IS NULL AND reviewed_at IS NULL) OR "
+            "(status IN ('approved', 'rejected') AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL)",
+            name="ck_drafts_review_state",
+        ),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    ticket_id: Mapped[str] = mapped_column(ForeignKey("tickets.id"), index=True)
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    reply: Mapped[str] = mapped_column(Text)
+    sources: Mapped[list[dict]] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

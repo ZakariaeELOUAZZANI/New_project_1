@@ -16,6 +16,8 @@ services:
     build: ./backend
     environment:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
       DATABASE_URL: postgresql+psycopg://support:${POSTGRES_PASSWORD}@db:5432/support
     depends_on:
       db:
