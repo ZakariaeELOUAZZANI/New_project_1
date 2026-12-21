@@ -18,7 +18,7 @@ With the backend running on port 8000, open another terminal in `frontend`, run 
 
 ## Status
 
-Ticket persistence is implemented. Backend authentication and tenant-scoped ticket access are implemented. Local vector retrieval, LangGraph orchestration and persistent draft review endpoints are implemented. The dashboard draft review interface and external integrations are still in development. Use synthetic data only. Do not expose this development API publicly.
+Ticket persistence is implemented. Backend authentication and tenant-scoped ticket access are implemented. Local vector retrieval, LangGraph orchestration and persistent draft review endpoints are implemented. The dashboard supports draft generation and human review; external integrations are still in development. Use synthetic data only. Do not expose this development API publicly.
 
 ## Security development
 
@@ -83,4 +83,4 @@ The service accepts at most five paths, deduplicates them and aborts before mode
 
 ## Persistent draft review
 
-Migration 0006 creates tenant-owned response drafts. Authenticated agents and administrators can generate an internal draft using POST /tickets/{ticket_id}/drafts and list drafts using GET on the same path. Generation uses the stored ticket, tenant-scoped knowledge retrieval and the LangGraph workflow; optional GitHub code retrieval is not yet exposed through this endpoint. Configure ANTHROPIC_API_KEY and ANTHROPIC_MODEL in the server environment to enable generation. Only administrators in the owning tenant can approve or reject a pending draft using PATCH /tickets/{ticket_id}/drafts/{draft_id}/decision with a JSON status of approved or rejected. The decision records the reviewer and timestamp and cannot be overwritten. Approval never sends a message. The frontend review screen, production rate limits and live provider tests remain pending. See [review workflow](docs/review.md).
+Migration 0006 creates tenant-owned response drafts. Authenticated agents and administrators can generate an internal draft using POST /tickets/{ticket_id}/drafts and list drafts using GET on the same path. Generation uses the stored ticket, tenant-scoped knowledge retrieval and the LangGraph workflow; optional GitHub code retrieval is not yet exposed through this endpoint. Configure ANTHROPIC_API_KEY and ANTHROPIC_MODEL in the server environment to enable generation. Only administrators in the owning tenant can approve or reject a pending draft using PATCH /tickets/{ticket_id}/drafts/{draft_id}/decision with a JSON status of approved or rejected. The decision records the reviewer and timestamp and cannot be overwritten. Approval never sends a message. The frontend review screen is implemented. Production rate limits and live provider tests remain pending. See [review workflow](docs/review.md).

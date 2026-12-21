@@ -1,6 +1,7 @@
 import React, {useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {filterTickets,request,ApiError,type Ticket,type Priority,type Status} from './tickets'
+import {DraftPanel} from './DraftPanel'
 import './style.css'
 
 function App(){
@@ -25,6 +26,7 @@ function App(){
 function Dashboard({token,logout}:{token:string;logout:()=>void}){
  function handleError(e:unknown){if(e instanceof ApiError&&e.status===401)logout();else setError(String(e))}
 
+ const [selected,setSelected]=useState<string|null>(null)
  const [tickets,setTickets]=useState<Ticket[]>([])
  const [title,setTitle]=useState('')
  const [description,setDescription]=useState('')
@@ -52,6 +54,6 @@ function Dashboard({token,logout}:{token:string;logout:()=>void}){
  {busy&&<p role="status">Working…</p>}
  <form onSubmit={create} className="grid gap-3 rounded-xl bg-white p-5"><h2 className="font-bold">Create ticket</h2><label>Title<input className="block w-full" required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Description<textarea className="block w-full" required maxLength={5000} value={description} onChange={e=>setDescription(e.target.value)}/></label><label>Priority <select value={priority} onChange={e=>setPriority(e.target.value as Priority)}>{['low','medium','high'].map(p=><option key={p}>{p}</option>)}</select></label><button disabled={busy}>Create ticket</button></form>
  <section className="space-y-3 rounded-xl bg-white p-5"><h2 className="font-bold">Tickets</h2><div className="flex flex-wrap gap-2"><input aria-label="Search tickets" placeholder="Search tickets" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Filter status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">All statuses</option>{['open','in_progress','resolved'].map(s=><option key={s}>{s}</option>)}</select><select aria-label="Filter priority" value={priorityFilter} onChange={e=>setPriorityFilter(e.target.value)}><option value="">All priorities</option>{['low','medium','high'].map(p=><option key={p}>{p}</option>)}</select></div>
- <div className="overflow-x-auto"><table className="w-full text-left"><thead><tr><th>Ticket</th><th>Priority</th><th>Status</th></tr></thead><tbody>{filterTickets(tickets,statusFilter,priorityFilter,query).map(t=><tr key={t.id} className="border-t"><td className="p-3"><strong>{t.title}</strong><p className="whitespace-pre-wrap break-words text-sm">{t.description}</p></td><td>{t.priority}</td><td><select aria-label={'Status for '+t.title} disabled={busy} value={t.status} onChange={e=>change(t.id,e.target.value as Status)}>{['open','in_progress','resolved'].map(s=><option key={s}>{s}</option>)}</select></td></tr>)}</tbody></table></div>{!filterTickets(tickets,statusFilter,priorityFilter,query).length&&!busy&&<p>No matching tickets.</p>}</section></main>
+ <div className="overflow-x-auto"><table className="w-full text-left"><thead><tr><th>Ticket</th><th>Priority</th><th>Status</th></tr></thead><tbody>{filterTickets(tickets,statusFilter,priorityFilter,query).map(t=><tr key={t.id} className="border-t"><td className="p-3"><strong>{t.title}</strong> <button type="button" onClick={()=>setSelected(t.id)}>Review drafts</button><p className="whitespace-pre-wrap break-words text-sm">{t.description}</p></td><td>{t.priority}</td><td><select aria-label={'Status for '+t.title} disabled={busy} value={t.status} onChange={e=>change(t.id,e.target.value as Status)}>{['open','in_progress','resolved'].map(s=><option key={s}>{s}</option>)}</select></td></tr>)}</tbody></table></div>{!filterTickets(tickets,statusFilter,priorityFilter,query).length&&!busy&&<p>No matching tickets.</p>}</section>{selected&&<DraftPanel key={selected} ticketId={selected} token={token} logout={logout} close={()=>setSelected(null)}/>}</main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
