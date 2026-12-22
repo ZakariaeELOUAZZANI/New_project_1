@@ -88,3 +88,8 @@ Migration 0006 creates tenant-owned response drafts. Authenticated agents and ad
 ## Jira Cloud
 
 A read-only internal Jira REST v3 adapter is implemented with project allowlisting and bounded responses. Tenant configuration and ticket import API are pending. See [Jira integration](docs/jira.md).
+
+
+## Authenticated issue preview
+
+Set JIRA_TENANT_CONFIG in the server environment to a JSON object keyed by tenant ID. Each entry contains url, email, token and projects (an array of allowed project keys). Use a dedicated read-only credential and never commit the configuration. Docker Compose passes this variable to the API. Authenticated users can GET /jira/issues/{key} to preview summary, status and priority from their own configured Jira instance. No browser-supplied host or credentials are accepted. Missing configuration returns 503; disallowed projects return 404. Import persistence, duplicate prevention, UI and live tests remain pending.

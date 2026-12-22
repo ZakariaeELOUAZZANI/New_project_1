@@ -15,6 +15,8 @@ from knowledge import router as knowledge_router
 app.include_router(knowledge_router)
 from drafts import router as drafts_router
 app.include_router(drafts_router)
+from jira_routes import router as jira_router
+app.include_router(jira_router)
 Status = Literal["open", "in_progress", "resolved"]
 
 class TicketInput(BaseModel):

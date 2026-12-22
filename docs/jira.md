@@ -7,3 +7,7 @@ The caller must supply a dedicated read-only authenticated HTTPX client and a pr
 This is the first integration increment: tenant configuration, authenticated import endpoint, duplicate prevention, dashboard and live verification are pending. The adapter does not create, update or comment on Jira issues.
 
 Run `pytest test_jira_client.py` from backend.
+
+## Authenticated issue preview
+
+Set JIRA_TENANT_CONFIG in the server environment to a JSON object keyed by tenant ID. Each entry contains url, email, token and projects (an array of allowed project keys). Use a dedicated read-only credential and never commit the configuration. Docker Compose passes this variable to the API. Authenticated users can GET /jira/issues/{key} to preview summary, status and priority from their own configured Jira instance. No browser-supplied host or credentials are accepted. Missing configuration returns 503; disallowed projects return 404. Import persistence, duplicate prevention, UI and live tests remain pending.
