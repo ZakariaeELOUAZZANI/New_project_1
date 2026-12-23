@@ -1,5 +1,10 @@
 import json
 import os
+from uuid import uuid4
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+from database import JiraImport, TicketRow, get_db
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
@@ -30,7 +35,10 @@ def tenant_config(tenant_id):
 
 @router.get("/issues/{key}")
 def preview_issue(key: str, identity: Identity = Depends(current_user)):
-    config = tenant_config(identity.tenant_id)
+    return read_issue(key, tenant_config(identity.tenant_id))
+
+
+def read_issue(key, config):
     with httpx.Client(auth=(config["email"], config["token"]), trust_env=False) as client:
         try:
             reader = JiraReader(client, config["url"], set(config["projects"]))
@@ -42,3 +50,31 @@ def preview_issue(key: str, identity: Identity = Depends(current_user)):
             raise HTTPException(404, "Issue not found") from exc
         except (ValueError, httpx.HTTPError) as exc:
             raise HTTPException(502, "Jira issue retrieval failed") from exc
+
+
+@router.post("/issues/{key}/import")
+def import_issue(key: str, db: Session = Depends(get_db), identity: Identity = Depends(current_user)):
+    config = tenant_config(identity.tenant_id)
+    issue = read_issue(key, config)
+    site = config["url"].rstrip("/")
+    query = select(JiraImport).where(JiraImport.tenant_id == identity.tenant_id,
+                                     JiraImport.site == site, JiraImport.issue_key == issue["key"])
+    existing = db.scalar(query)
+    if existing:
+        return {"ticket_id": existing.ticket_id, "created": False}
+    priority = {"highest": "high", "high": "high", "low": "low", "lowest": "low"}.get(issue["priority"].lower(), "medium")
+    ticket = TicketRow(id=str(uuid4()), tenant_id=identity.tenant_id,
+                       title=issue["summary"][:200], description=f'Imported Jira issue {issue["key"]}. Original status: {issue["status"]}.',
+                       priority=priority, status="open")
+    try:
+        db.add(ticket)
+        db.flush()
+        db.add(JiraImport(ticket_id=ticket.id, tenant_id=identity.tenant_id, site=site, issue_key=issue["key"]))
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        existing = db.scalar(query)
+        if existing is None:
+            raise
+        return {"ticket_id": existing.ticket_id, "created": False}
+    return {"ticket_id": ticket.id, "created": True}

@@ -77,3 +77,11 @@ class ResponseDraft(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+class JiraImport(Base):
+    __tablename__ = "jira_imports"
+    __table_args__ = (UniqueConstraint("tenant_id", "site", "issue_key", name="uq_jira_import"),)
+    ticket_id: Mapped[str] = mapped_column(ForeignKey("tickets.id"), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), nullable=False)
+    site: Mapped[str] = mapped_column(String(253))
+    issue_key: Mapped[str] = mapped_column(String(32))
