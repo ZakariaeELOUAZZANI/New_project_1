@@ -102,3 +102,8 @@ Run `alembic upgrade head` to apply migration 0007. Authenticated users can POST
 ## Dashboard import
 
 Sign in, enter a synthetic issue key such as SUP-123, preview its summary, status and priority, then select Import ticket. The dashboard refreshes local tickets, clears filters and opens the imported ticket's draft review. Repeated imports reuse the existing ticket. No Jira credentials are entered in the browser and no Jira issue is modified. Run `npm test` and `npm run build` in frontend. Live Jira and browser verification remain pending.
+
+
+## Semantic retrieval preparation
+
+A local 384-dimensional semantic encoder adapter is implemented with optional dependencies and offline model loading. It is not yet connected to ingestion or search: model identity and safe reindexing must be implemented first. See [retrieval notes](docs/retrieval.md).

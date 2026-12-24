@@ -1,3 +1,8 @@
 # Retrieval
 
 The local baseline hashes case-folded word tokens into 384 signed dimensions and normalizes the result. It is deterministic and suitable for synthetic demonstrations, but hash collisions and missing semantic relationships limit accuracy. Punctuation-only chunks remain unindexed. Search filters by authenticated tenant before ranking. PostgreSQL performs exact cosine ranking; SQLite is a small-data fallback. No approximate index is configured. The reindex endpoint is administrator-only and processes missing embeddings for the caller's tenant. Before production, add bounded batch processing, semantic embeddings, retrieval evaluation and database integration tests. No document text is sent to an external provider.
+
+
+## Semantic adapter (staged)
+
+A local CPU adapter for sentence-transformers/all-MiniLM-L6-v2 is available in embeddings.py. Install the optional dependency with `pip install 'sentence-transformers>=3,<6'` and provision the model in the local Hugging Face cache before use. The adapter loads cached weights only and does not transmit document text. Unit tests inject a fake encoder; they do not measure semantic quality. The existing retrieval path intentionally remains lexical until model identity is persisted and existing vectors can be rebuilt safely. Never compare vectors from different embedding models.
