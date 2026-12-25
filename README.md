@@ -111,3 +111,7 @@ A local 384-dimensional semantic encoder adapter is implemented with optional de
 ## Embedding model identity
 
 Run `alembic upgrade head` to apply migration 0008. Retrieval now filters by embedding model identity. The active model remains lexical; semantic activation and full rebuild are pending.
+
+## Opt-in semantic retrieval
+
+For local development, install the optional encoder dependency and cache the model as described in the retrieval notes. Set EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2 in the API process, restart, and call POST /knowledge/reindex as an administrator for each tenant. Schedule downtime during this switch: old vectors are excluded until rebuilt. The default remains hashed-token-v1. To roll back, unset the variable, restart and reindex each tenant again. The rebuild is synchronous and intended for small demo datasets; large deployments need bounded jobs. No automatic fallback mixes vector models. Real model quality and PostgreSQL integration remain to be verified.

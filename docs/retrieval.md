@@ -10,3 +10,7 @@ A local CPU adapter for sentence-transformers/all-MiniLM-L6-v2 is available in e
 ## Model identity
 
 Migration 0008 labels existing non-null vectors as hashed-token-v1. Ingestion and reindexing record the lexical model; retrieval excludes vectors with other or missing model identities. Semantic activation remains pending. Apply migrations before starting the API.
+
+## Opt-in semantic retrieval
+
+For local development, install the optional encoder dependency and cache the model as described in the retrieval notes. Set EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2 in the API process, restart, and call POST /knowledge/reindex as an administrator for each tenant. Schedule downtime during this switch: old vectors are excluded until rebuilt. The default remains hashed-token-v1. To roll back, unset the variable, restart and reindex each tenant again. The rebuild is synchronous and intended for small demo datasets; large deployments need bounded jobs. No automatic fallback mixes vector models. Real model quality and PostgreSQL integration remain to be verified.
