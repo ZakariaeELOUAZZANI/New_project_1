@@ -12,6 +12,8 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import cast
 from embeddings import DIMENSIONS
 
+LEXICAL_MODEL = "hashed-token-v1"
+
 router = APIRouter(prefix="/knowledge")
 
 class DocumentInput(BaseModel):
@@ -32,7 +34,7 @@ def ingest(data: DocumentInput, db: Session = Depends(get_db), identity: Identit
     document = KnowledgeDocument(id=str(uuid4()), tenant_id=identity.tenant_id, title=data.title.strip(), content=data.content.strip())
     db.add(document)
     db.flush()
-    db.add_all([KnowledgeChunk(id=str(uuid4()), document_id=document.id, position=i, content=chunk, embedding=vectors[i]) for i, chunk in enumerate(chunks)])
+    db.add_all([KnowledgeChunk(id=str(uuid4()), document_id=document.id, position=i, content=chunk, embedding=vectors[i], embedding_model=LEXICAL_MODEL if vectors[i] is not None else None) for i, chunk in enumerate(chunks)])
     db.commit()
     return {"id": document.id, "title": document.title, "chunk_count": len(chunks)}
 
@@ -59,7 +61,7 @@ def retrieve_passages(db: Session, tenant_id: str, query: str, limit: int = 5):
         raise HTTPException(422, "Query must contain searchable text")
     statement = select(KnowledgeChunk, KnowledgeDocument.title).join(KnowledgeDocument).where(
         KnowledgeDocument.tenant_id == tenant_id,
-        KnowledgeChunk.embedding.is_not(None))
+        KnowledgeChunk.embedding.is_not(None), KnowledgeChunk.embedding_model == LEXICAL_MODEL)
     if db.get_bind().dialect.name == "postgresql":
         distance = cast(KnowledgeChunk.embedding, Vector(DIMENSIONS)).cosine_distance(vector)
         rows = db.execute(statement.add_columns(distance).order_by(distance, KnowledgeChunk.id).limit(limit)).all()
@@ -77,10 +79,11 @@ def reindex(db: Session = Depends(get_db), identity: Identity = Depends(require_
         KnowledgeDocument.tenant_id == identity.tenant_id)
     count = 0
     for chunk in db.scalars(statement):
-        if chunk.embedding is not None:
+        if chunk.embedding is not None and chunk.embedding_model == LEXICAL_MODEL:
             continue
         try:
             chunk.embedding = embed(chunk.content)
+            chunk.embedding_model = LEXICAL_MODEL
             count += 1
         except ValueError:
             continue

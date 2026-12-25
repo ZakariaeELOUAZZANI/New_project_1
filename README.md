@@ -107,3 +107,7 @@ Sign in, enter a synthetic issue key such as SUP-123, preview its summary, statu
 ## Semantic retrieval preparation
 
 A local 384-dimensional semantic encoder adapter is implemented with optional dependencies and offline model loading. It is not yet connected to ingestion or search: model identity and safe reindexing must be implemented first. See [retrieval notes](docs/retrieval.md).
+
+## Embedding model identity
+
+Run `alembic upgrade head` to apply migration 0008. Retrieval now filters by embedding model identity. The active model remains lexical; semantic activation and full rebuild are pending.
