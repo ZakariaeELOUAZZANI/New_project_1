@@ -118,3 +118,31 @@ def test_no_provider_configured(workspace, monkeypatch):
     monkeypatch.setattr(drafts, "get_model", original_get_model)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     assert client.post(path, headers=agent).status_code == 503
+
+
+def test_github_context_is_tenant_scoped(workspace, monkeypatch):
+    client, agent, _, outsider, path, _, _ = workspace
+    monkeypatch.setattr(drafts, "github_config", lambda tenant: ({"demo/repo"}, "fake-token"))
+    def run(model, db, identity, title, description, reader, repository, paths):
+        assert reader.allowed == {identity.tenant_id: {"demo/repo"}}
+        assert repository == "demo/repo"
+        assert paths == ["api.py"]
+        return {"reply": "Check latency.", "sources": []}
+    monkeypatch.setattr(drafts, "run_support", run)
+    payload = {"repository": "demo/repo", "paths": ["api.py"]}
+    assert client.post(path, headers=outsider, json=payload).status_code == 404
+    assert client.post(path, headers=agent, json={**payload, "repository": "other/repo"}).status_code == 404
+    assert client.post(path, headers=agent, json={**payload, "token": "forbidden"}).status_code == 422
+    response = client.post(path, headers=agent, json=payload)
+    assert response.status_code == 201
+    assert response.json()["status"] == "pending_review"
+
+
+def test_github_missing_config(workspace, monkeypatch):
+    client, agent, _, _, path, _, factory = workspace
+    monkeypatch.setenv("GITHUB_TENANT_CONFIG", "{}")
+    assert client.post(path, headers=agent, json={
+        "repository": "demo/repo", "paths": ["api.py"]
+    }).status_code == 503
+    with factory() as db:
+        assert db.scalars(select(ResponseDraft)).all() == []

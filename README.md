@@ -64,11 +64,11 @@ The Claude adapter and internal diagnostic draft function are implemented but no
 
 ## Code analysis agent
 
-An internal code analysis function accepts bounded, authorized code excerpts and returns a draft with validated source references. It does not execute code or write to GitHub. Read-only repository retrieval is implemented internally; the draft endpoint does not expose repository selection yet. See [agent notes](docs/agents.md).
+An internal code analysis function accepts bounded, authorized code excerpts and returns a draft with validated source references. It does not execute code or write to GitHub. Read-only repository retrieval is implemented internally; the draft endpoint accepts authorized repository selection. See [agent notes](docs/agents.md).
 
 ## Read-only GitHub source retrieval
 
-`GitHubReader` uses GET requests to the GitHub contents API with a server-supplied tenant repository allowlist. It rejects unsupported or sensitive paths, oversized responses and common secret patterns. Use only synthetic source files and a dedicated read-only credential configured outside the repository. Secret detection is heuristic, not a guarantee; review source before sending it to a model. The internal `analyze_from_github` service connects the reader to the code agent using a server-authenticated identity. No HTTP endpoint is exposed yet. Tests use HTTPX mock transport; no live GitHub request is required.
+`GitHubReader` uses GET requests to the GitHub contents API with a server-supplied tenant repository allowlist. It rejects unsupported or sensitive paths, oversized responses and common secret patterns. Use only synthetic source files and a dedicated read-only credential configured outside the repository. Secret detection is heuristic, not a guarantee; review source before sending it to a model. The internal `analyze_from_github` service connects the reader to the code agent using a server-authenticated identity. The draft endpoint exposes optional authorized code retrieval. Tests use HTTPX mock transport; no live GitHub request is required.
 
 The service accepts at most five paths, deduplicates them and aborts before model invocation if any read fails. Repository permissions must be supplied by trusted server configuration; persistent allowlists and live integration tests remain pending.
 
@@ -83,7 +83,7 @@ The service accepts at most five paths, deduplicates them and aborts before mode
 
 ## Persistent draft review
 
-Migration 0006 creates tenant-owned response drafts. Authenticated agents and administrators can generate an internal draft using POST /tickets/{ticket_id}/drafts and list drafts using GET on the same path. Generation uses the stored ticket, tenant-scoped knowledge retrieval and the LangGraph workflow; optional GitHub code retrieval is not yet exposed through this endpoint. Configure ANTHROPIC_API_KEY and ANTHROPIC_MODEL in the server environment to enable generation. Only administrators in the owning tenant can approve or reject a pending draft using PATCH /tickets/{ticket_id}/drafts/{draft_id}/decision with a JSON status of approved or rejected. The decision records the reviewer and timestamp and cannot be overwritten. Approval never sends a message. The frontend review screen is implemented. Production rate limits and live provider tests remain pending. See [review workflow](docs/review.md).
+Migration 0006 creates tenant-owned response drafts. Authenticated agents and administrators can generate an internal draft using POST /tickets/{ticket_id}/drafts and list drafts using GET on the same path. Generation uses the stored ticket, tenant-scoped knowledge retrieval and the LangGraph workflow; optional authorized GitHub code retrieval is supported. Configure ANTHROPIC_API_KEY and ANTHROPIC_MODEL in the server environment to enable generation. Only administrators in the owning tenant can approve or reject a pending draft using PATCH /tickets/{ticket_id}/drafts/{draft_id}/decision with a JSON status of approved or rejected. The decision records the reviewer and timestamp and cannot be overwritten. Approval never sends a message. The frontend review screen is implemented. Production rate limits and live provider tests remain pending. See [review workflow](docs/review.md).
 
 ## Jira Cloud
 
@@ -115,3 +115,7 @@ Run `alembic upgrade head` to apply migration 0008. Retrieval now filters by emb
 ## Opt-in semantic retrieval
 
 For local development, install the optional encoder dependency and cache the model as described in the retrieval notes. Set EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2 in the API process, restart, and call POST /knowledge/reindex as an administrator for each tenant. Schedule downtime during this switch: old vectors are excluded until rebuilt. The default remains hashed-token-v1. To roll back, unset the variable, restart and reindex each tenant again. The rebuild is synchronous and intended for small demo datasets; large deployments need bounded jobs. No automatic fallback mixes vector models. Real model quality and PostgreSQL integration remain to be verified.
+
+## Optional GitHub evidence in draft generation
+
+Set GITHUB_TENANT_CONFIG in the server environment to a JSON object keyed by tenant ID, with each entry containing repositories (an array of owner/repo strings) and token (a dedicated read-only credential). Never commit real configuration. Docker Compose passes the variable to the API. POST /tickets/{ticket_id}/drafts optionally accepts {"repository":"demo/repo","paths":["api.py"]}; existing bodyless requests still work. Only the authenticated tenant's allowlist is used. Missing configuration returns 503, disallowed repositories return 404, and retrieval failures abort generation. Drafts remain pending human review and no external writes occur. Use synthetic code only; secret screening is heuristic. Frontend selection and live integration verification remain pending.
