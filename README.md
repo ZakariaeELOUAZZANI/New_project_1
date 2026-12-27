@@ -119,3 +119,7 @@ For local development, install the optional encoder dependency and cache the mod
 ## Optional GitHub evidence in draft generation
 
 Set GITHUB_TENANT_CONFIG in the server environment to a JSON object keyed by tenant ID, with each entry containing repositories (an array of owner/repo strings) and token (a dedicated read-only credential). Never commit real configuration. Docker Compose passes the variable to the API. POST /tickets/{ticket_id}/drafts optionally accepts {"repository":"demo/repo","paths":["api.py"]}; existing bodyless requests still work. Only the authenticated tenant's allowlist is used. Missing configuration returns 503, disallowed repositories return 404, and retrieval failures abort generation. Drafts remain pending human review and no external writes occur. Use synthetic code only; secret screening is heuristic. The draft review panel accepts an optional owner/repository and one to five file paths (one per line). Leave both fields empty to generate without GitHub evidence. The server still enforces tenant authorization; no credentials are entered in the browser. Live integration and browser verification remain pending.
+
+## Observability
+
+Opt-in local OpenTelemetry workflow and agent tracing is available. See [observability notes](docs/observability.md) for configuration, privacy boundaries and remaining work.

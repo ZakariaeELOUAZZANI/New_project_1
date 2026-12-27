@@ -9,6 +9,9 @@ from database import TicketRow, get_db
 from auth import Identity
 from auth_routes import router as auth_router, current_user
 
+from telemetry import configure_tracing
+
+configure_tracing()
 app = FastAPI(title="AI Support Hub")
 app.include_router(auth_router)
 from knowledge import router as knowledge_router
