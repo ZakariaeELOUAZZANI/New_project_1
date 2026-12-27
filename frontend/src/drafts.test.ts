@@ -1,5 +1,5 @@
 import {afterEach,describe,it,expect,vi} from 'vitest'
-import {canReview,listDrafts,generateDraft,decideDraft,draftError} from './drafts'
+import {codeContext,canReview,listDrafts,generateDraft,decideDraft,draftError} from './drafts'
 import {ApiError} from './tickets'
 afterEach(()=>vi.unstubAllGlobals())
 describe('draft review',()=>{
@@ -25,5 +25,23 @@ describe('draft review',()=>{
  it('explains provider and conflict errors',()=>{
   expect(draftError(new ApiError(503))).toContain('not configured')
   expect(draftError(new ApiError(409))).toContain('already been reviewed')
+ })
+})
+
+describe('optional GitHub evidence',()=>{
+ it('validates and deduplicates paths',()=>{
+  expect(codeContext('','')).toBeUndefined()
+  expect(codeContext(' demo/repo ','api.py\napi.py\nservice.py')).toEqual({repository:'demo/repo',paths:['api.py','service.py']})
+  expect(()=>codeContext('demo/repo','')).toThrow()
+  expect(()=>codeContext('https://github.com/demo/repo','api.py')).toThrow()
+  expect(()=>codeContext('demo/repo','a\nb\nc\nd\ne\nf')).toThrow()
+ })
+ it('sends context only when supplied',async()=>{
+  const fetcher=vi.fn().mockImplementation(()=>Promise.resolve(new Response('{}')))
+  vi.stubGlobal('fetch',fetcher)
+  await generateDraft('ticket','token')
+  await generateDraft('ticket','token',{repository:'demo/repo',paths:['api.py']})
+  expect(fetcher.mock.calls[0][1].body).toBeUndefined()
+  expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({repository:'demo/repo',paths:['api.py']})
  })
 })
