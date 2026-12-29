@@ -66,3 +66,41 @@ def test_http_trace_uses_route_template_and_excludes_request_data(monkeypatch, s
         assert not span.events
     finally:
         provider.shutdown()
+
+
+def test_http_metrics_use_bounded_attributes(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from opentelemetry.sdk.metrics import MeterProvider
+    from opentelemetry.sdk.metrics.export import InMemoryMetricReader
+
+    reader = InMemoryMetricReader()
+    provider = MeterProvider(metric_readers=[reader])
+    monkeypatch.setattr(telemetry.metrics, "get_meter", provider.get_meter)
+    app = FastAPI()
+    app.add_middleware(telemetry.HttpTracingMiddleware)
+
+    @app.get("/example/{item}")
+    def example(item: str):
+        return {"ok": True}
+
+    try:
+        client = TestClient(app)
+        for item in ("private-one", "private-two"):
+            assert client.get(f"/example/{item}?secret=synthetic").status_code == 200
+        data = reader.get_metrics_data()
+        instruments = {
+            metric.name: metric for resource in data.resource_metrics
+            for scope in resource.scope_metrics for metric in scope.metrics
+        }
+        count, = instruments["support.http.requests"].data.data_points
+        duration, = instruments["support.http.duration"].data.data_points
+        assert count.value == duration.count == 2
+        assert duration.sum >= 0
+        assert dict(count.attributes) == dict(duration.attributes) == {
+            "http.request.method": "GET",
+            "http.response.status_code": 200,
+            "http.route": "/example/{item}",
+        }
+    finally:
+        provider.shutdown()
