@@ -125,3 +125,7 @@ Set GITHUB_TENANT_CONFIG in the server environment to a JSON object keyed by ten
 Opt-in local OpenTelemetry workflow and agent tracing is available. See [observability notes](docs/observability.md) for configuration, privacy boundaries and remaining work.
 
 HTTP request tracing records method, status and matched route template without raw URLs, headers or bodies. HTTP request counts and latency histograms are available, with opt-in OTLP HTTP export for traces and metrics. Live collector validation remains pending.
+
+## Draft evaluation
+
+Run the offline regression checks with `cd backend && pytest -q test_evaluation.py`. See [evaluation limitations](docs/evaluation.md).
