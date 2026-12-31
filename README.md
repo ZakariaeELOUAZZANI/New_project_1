@@ -129,3 +129,5 @@ HTTP request tracing records method, status and matched route template without r
 ## Draft evaluation
 
 Run the offline regression checks with `cd backend && pytest -q test_evaluation.py`. See [evaluation limitations](docs/evaluation.md).
+
+Run `cd backend && pytest -q test_workflow_evaluation.py` for synthetic LangGraph evaluation with a scripted model and stub retrieval.
