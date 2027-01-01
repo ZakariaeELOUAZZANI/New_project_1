@@ -7,3 +7,5 @@ These deterministic checks are regression signals, not proof of factual accuracy
 ## Workflow regression
 
 Run `cd backend && pytest -q test_workflow_evaluation.py`. The real graph and agent parsing run against scripted model responses and stub retrieval. Cases cover evidence present or absent, fabricated references and unsafe claims. No live model, database, delivery or external service is exercised; these tests do not measure semantic model quality.
+
+Combined-evidence regression cases exercise the real GitHub reader with an in-memory HTTP transport and synthetic documentation. They verify distinct citation provenance, GET-only retrieval, pending review, and denial before any GitHub request for an unauthorized tenant. They do not contact GitHub or measure live model quality.
